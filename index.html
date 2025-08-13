@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ราชาลำไย - High Low Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Kanit', sans-serif;
+        }
+        .card-flip {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card-flip.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        .glow {
+            box-shadow: 0 0 20px rgba(147, 51, 234, 0.5);
+        }
+        .pulse-win {
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-5xl font-bold text-yellow-300 mb-2 drop-shadow-lg">👑 ราชาลำไย 👑</h1>
+            <p class="text-purple-200 text-lg">เกมทายไพ่ High Low</p>
+        </div>
+
+        <!-- Game Stats -->
+        <div class="bg-purple-800/50 backdrop-blur-sm rounded-2xl p-6 mb-8 border border-purple-600">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="bg-purple-700/50 rounded-xl p-4">
+                    <div class="text-yellow-300 text-2xl font-bold" id="balance">1000</div>
+                    <div class="text-purple-200">ลำไยทั้งหมด</div>
+                </div>
+                <div class="bg-purple-700/50 rounded-xl p-4">
+                    <div class="text-green-300 text-2xl font-bold" id="wins">0</div>
+                    <div class="text-purple-200">ชนะ</div>
+                </div>
+                <div class="bg-purple-700/50 rounded-xl p-4">
+                    <div class="text-red-300 text-2xl font-bold" id="losses">0</div>
+                    <div class="text-purple-200">แพ้</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div class="bg-purple-800/50 backdrop-blur-sm rounded-2xl p-8 mb-8 border border-purple-600">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-semibold text-white mb-4">ไพ่ปัจจุบัน</h2>
+                
+                <!-- Current Card -->
+                <div class="relative inline-block mb-6">
+                    <div class="card-flip w-32 h-44 mx-auto" id="currentCard">
+                        <div class="card-front absolute inset-0 bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl border-2 border-yellow-400 flex items-center justify-center">
+                            <div class="text-6xl font-bold text-white" id="cardValue">7</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-white text-lg mb-6">
+                    ไพ่ใบต่อไปจะ <span class="text-yellow-300 font-semibold">สูงกว่า</span> หรือ <span class="text-yellow-300 font-semibold">ต่ำกว่า</span> ไพ่นี้?
+                </div>
+
+                <!-- Betting Amount -->
+                <div class="mb-6">
+                    <div class="text-white text-lg mb-3">เลือกจำนวนเงินเดิมพัน</div>
+                    <div class="flex justify-center gap-3 mb-4 flex-wrap">
+                        <button class="bet-btn bg-purple-600 hover:bg-purple-500 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-200 border-2 border-transparent" data-amount="10">10 ลำไย</button>
+                        <button class="bet-btn bg-purple-600 hover:bg-purple-500 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-200 border-2 border-transparent" data-amount="100">100 ลำไย</button>
+                        <button class="bet-btn bg-purple-600 hover:bg-purple-500 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-200 border-2 border-transparent" data-amount="1000">1000 ลำไย</button>
+                        <button class="bet-btn bg-purple-600 hover:bg-purple-500 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-200 border-2 border-transparent" data-amount="5000">5000 ลำไย</button>
+                    </div>
+                    <div class="text-yellow-300 text-lg font-semibold">เดิมพัน: <span id="currentBet">10</span> ลำไย</div>
+                </div>
+
+                <!-- Game Buttons -->
+                <div class="flex justify-center gap-6 mb-6">
+                    <button id="higherBtn" class="bg-green-600 hover:bg-green-500 text-white px-8 py-4 rounded-xl text-xl font-semibold transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+                        ⬆️ สูงกว่า
+                    </button>
+                    <button id="lowerBtn" class="bg-red-600 hover:bg-red-500 text-white px-8 py-4 rounded-xl text-xl font-semibold transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+                        ⬇️ ต่ำกว่า
+                    </button>
+                </div>
+
+                <!-- Next Card (Hidden initially) -->
+                <div class="relative inline-block" id="nextCardContainer" style="display: none;">
+                    <h3 class="text-xl font-semibold text-white mb-4">ไพ่ใบต่อไป</h3>
+                    <div class="card-flip w-32 h-44 mx-auto" id="nextCard">
+                        <div class="card-front absolute inset-0 bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-xl border-2 border-yellow-400 flex items-center justify-center">
+                            <div class="text-6xl font-bold text-white" id="nextCardValue">?</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Message -->
+                <div id="resultMessage" class="text-2xl font-bold mt-6 min-h-[2rem]"></div>
+
+                <!-- Next Round Button -->
+                <button id="nextRoundBtn" class="bg-yellow-600 hover:bg-yellow-500 text-white px-8 py-4 rounded-xl text-xl font-semibold transition-all duration-200 transform hover:scale-105 mt-6" style="display: none;">
+                    เล่นรอบต่อไป
+                </button>
+
+                <!-- New Game Button -->
+                <button id="newGameBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-4 rounded-xl text-xl font-semibold transition-all duration-200 transform hover:scale-105 mt-6" style="display: none;">
+                    🎮 เล่นใหม่
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Rules -->
+        <div class="bg-purple-800/30 backdrop-blur-sm rounded-2xl p-6 border border-purple-600">
+            <h3 class="text-xl font-semibold text-white mb-4">📋 กติกาการเล่น</h3>
+            <ul class="text-purple-200 space-y-2">
+                <li>• ทายว่าไพ่ใบต่อไปจะสูงกว่าหรือต่ำกว่าไพ่ปัจจุบัน</li>
+                <li>• เลือกจำนวนเงินเดิมพัน 10, 100, 1000 หรือ 5000 ลำไย</li>
+                <li>• ทายถูกได้เงินเท่ากับที่เดิมพัน ทายผิดเสียเงินเดิมพัน</li>
+                <li>• ไพ่มีค่า 1-13 (A=1, J=11, Q=12, K=13)</li>
+                <li>• หากไพ่ใบต่อไปมีค่าเท่ากัน ถือว่าเสมอ คืนเงินเดิมพัน</li>
+                <li>• ชนะเกมเมื่อมีลำไย 50,000 ลูก หรือแพ้เมื่อหมดตัว</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class HighLowGame {
+            constructor() {
+                this.balance = 1000;
+                this.wins = 0;
+                this.losses = 0;
+                this.currentBet = 10;
+                this.currentCardValue = 7;
+                this.nextCardValue = null;
+                this.gameInProgress = false;
+                
+                this.initializeGame();
+                this.bindEvents();
+            }
+
+            initializeGame() {
+                this.updateDisplay();
+                this.generateNewCard();
+                this.selectBetAmount(10);
+            }
+
+            bindEvents() {
+                // Bet amount buttons
+                document.querySelectorAll('.bet-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const amount = parseInt(e.target.dataset.amount);
+                        this.selectBetAmount(amount);
+                    });
+                });
+
+                // Game buttons
+                document.getElementById('higherBtn').addEventListener('click', () => this.makeGuess('higher'));
+                document.getElementById('lowerBtn').addEventListener('click', () => this.makeGuess('lower'));
+                document.getElementById('nextRoundBtn').addEventListener('click', () => this.nextRound());
+                document.getElementById('newGameBtn').addEventListener('click', () => this.newGame());
+            }
+
+            selectBetAmount(amount) {
+                if (this.gameInProgress) return;
+                
+                this.currentBet = amount;
+                document.getElementById('currentBet').textContent = amount;
+                
+                // Update button styles
+                document.querySelectorAll('.bet-btn').forEach(btn => {
+                    btn.classList.remove('border-yellow-400', 'glow');
+                    if (parseInt(btn.dataset.amount) === amount) {
+                        btn.classList.add('border-yellow-400', 'glow');
+                    }
+                });
+
+                // Disable bet if insufficient balance
+                const canBet = this.balance >= amount;
+                document.getElementById('higherBtn').disabled = !canBet;
+                document.getElementById('lowerBtn').disabled = !canBet;
+                
+                if (!canBet) {
+                    document.getElementById('resultMessage').innerHTML = '<span class="text-red-400">💰 ลำไยไม่เพียงพอสำหรับการเดิมพันนี้!</span>';
+                } else {
+                    document.getElementById('resultMessage').innerHTML = '';
+                }
+            }
+
+            generateNewCard() {
+                this.currentCardValue = Math.floor(Math.random() * 13) + 1;
+                document.getElementById('cardValue').textContent = this.getCardDisplay(this.currentCardValue);
+            }
+
+            getCardDisplay(value) {
+                if (value === 1) return 'A';
+                if (value === 11) return 'J';
+                if (value === 12) return 'Q';
+                if (value === 13) return 'K';
+                return value.toString();
+            }
+
+            makeGuess(guess) {
+                if (this.gameInProgress || this.balance < this.currentBet) return;
+                
+                this.gameInProgress = true;
+                this.nextCardValue = Math.floor(Math.random() * 13) + 1;
+                
+                // Show next card
+                document.getElementById('nextCardContainer').style.display = 'block';
+                document.getElementById('nextCardValue').textContent = this.getCardDisplay(this.nextCardValue);
+                
+                // Determine result
+                let won = false;
+                if (guess === 'higher' && this.nextCardValue > this.currentCardValue) {
+                    won = true;
+                } else if (guess === 'lower' && this.nextCardValue < this.currentCardValue) {
+                    won = true;
+                }
+                
+                // Update balance and stats
+                if (won) {
+                    this.balance += this.currentBet;
+                    this.wins++;
+                    document.getElementById('resultMessage').innerHTML = '<span class="text-green-400 pulse-win">🎉 ชนะแล้ว! +' + this.currentBet + ' ลำไย</span>';
+                } else if (this.nextCardValue === this.currentCardValue) {
+                    // Draw - return bet
+                    document.getElementById('resultMessage').innerHTML = '<span class="text-yellow-400">🤝 เสมอ! ไพ่เท่ากัน คืนเงินเดิมพัน</span>';
+                } else {
+                    this.balance -= this.currentBet;
+                    this.losses++;
+                    document.getElementById('resultMessage').innerHTML = '<span class="text-red-400">😔 แพ้แล้ว! -' + this.currentBet + ' ลำไย</span>';
+                }
+                
+                this.updateDisplay();
+                
+                // Disable game buttons and show next round button
+                document.getElementById('higherBtn').disabled = true;
+                document.getElementById('lowerBtn').disabled = true;
+                document.getElementById('nextRoundBtn').style.display = 'inline-block';
+                
+                // Check if game over
+                if (this.balance <= 0) {
+                    document.getElementById('resultMessage').innerHTML += '<br><span class="text-red-500 text-xl">💸 ดูเหมือนโชคชะตาของราชาลำไยจะไม่เข้าข้างคุณ</span>';
+                    document.getElementById('nextRoundBtn').style.display = 'none';
+                    document.getElementById('newGameBtn').style.display = 'inline-block';
+                } else if (this.balance >= 50000) {
+                    document.getElementById('resultMessage').innerHTML += '<br><span class="text-yellow-400 text-xl">👑 คุณมีโชคชะตาของราชาลำไยที่แท้จริง!</span>';
+                    document.getElementById('nextRoundBtn').style.display = 'none';
+                    document.getElementById('newGameBtn').style.display = 'inline-block';
+                    document.getElementById('higherBtn').disabled = true;
+                    document.getElementById('lowerBtn').disabled = true;
+                }
+            }
+
+            nextRound() {
+                this.gameInProgress = false;
+                
+                // Hide next card and reset
+                document.getElementById('nextCardContainer').style.display = 'none';
+                document.getElementById('nextRoundBtn').style.display = 'none';
+                document.getElementById('resultMessage').innerHTML = '';
+                
+                // Generate completely new current card
+                this.generateNewCard();
+                
+                // Re-enable buttons if player has enough money
+                this.selectBetAmount(this.currentBet);
+            }
+
+            newGame() {
+                // Reset all game state
+                this.balance = 1000;
+                this.wins = 0;
+                this.losses = 0;
+                this.currentBet = 10;
+                this.gameInProgress = false;
+                
+                // Hide game over elements
+                document.getElementById('nextCardContainer').style.display = 'none';
+                document.getElementById('nextRoundBtn').style.display = 'none';
+                document.getElementById('newGameBtn').style.display = 'none';
+                document.getElementById('resultMessage').innerHTML = '';
+                
+                // Re-enable game buttons
+                document.getElementById('higherBtn').disabled = false;
+                document.getElementById('lowerBtn').disabled = false;
+                
+                // Reset display and generate new card
+                this.updateDisplay();
+                this.generateNewCard();
+                this.selectBetAmount(10);
+            }
+
+            updateDisplay() {
+                document.getElementById('balance').textContent = this.balance.toLocaleString();
+                document.getElementById('wins').textContent = this.wins;
+                document.getElementById('losses').textContent = this.losses;
+            }
+        }
+
+        // Initialize game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new HighLowGame();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96e702a71568732b',t:'MTc1NTA3NTUwMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
